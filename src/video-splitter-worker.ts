@@ -8,7 +8,8 @@ import {
 
 export type SplitRequest = { file: File; seconds: number };
 export type SplitUpdate =
-    | { type: 'part'; part: number; count: number }
+    | { type: 'part'; part: number; count: number; compatibility: boolean }
+    | { type: 'codecs'; video: string; audio: string }
     | { type: 'progress'; fraction: number }
     | { type: 'clip'; part: number; filename: string; blob: Blob }
     | { type: 'done'; count: number; copied: boolean }
@@ -19,10 +20,31 @@ const send = (update: SplitUpdate) => worker.postMessage(update);
 
 class SplitError extends Error {}
 
+const codecNames: Record<string, string> = {
+    avc1: 'H.264', avc3: 'H.264', hvc1: 'HEVC', hev1: 'HEVC',
+    av01: 'AV1', vp09: 'VP9', vp08: 'VP8', mp4a: 'AAC', opus: 'Opus',
+};
+
+async function reportCodecs(output: Output) {
+    // The muxer knows the actual output codecs once the first packets arrive.
+    const mime = await output.getMimeType();
+    const codecs = mime.match(/codecs="([^"]+)"/)?.[1].split(/,\s*/) ?? [];
+    function label(type: 'video' | 'audio') {
+        const index = output.tracks.findIndex(track => track.type === type);
+        if (index < 0) return 'None';
+        const codec = codecs[index];
+        if (!codec) return 'Unknown';
+        if (/^mp4a\.(69|6b|40\.34)$/i.test(codec)) return 'MP3';
+        return codecNames[codec.split('.')[0].toLowerCase()] ?? codec;
+    }
+    send({ type: 'codecs', video: label('video'), audio: label('audio') });
+}
+
 async function createClip(
     input: Input, format: Mp4OutputFormat, trim: { start: number; end: number },
     index: number, count: number, copy: boolean,
 ) {
+    send({ type: 'part', part: index + 1, count, compatibility: copy });
     const target = new BufferTarget();
     const output = new Output({ format, target });
     const conversion = await Conversion.init({
@@ -50,6 +72,8 @@ async function createClip(
         lastUpdate = now;
         send({ type: 'progress', fraction: (index + fraction) / count });
     };
+    // Cancellation rejects the MIME lookup too. Let the conversion determine whether to retry.
+    void reportCodecs(output).catch(() => {});
     await conversion.execute();
     if (!target.buffer?.byteLength) throw new SplitError('The clip could not be created.');
     return new Blob([target.buffer], { type: format.mimeType });
@@ -81,7 +105,6 @@ worker.onmessage = async ({ data: { file, seconds } }: MessageEvent<SplitRequest
         let copied = typeof VideoEncoder === 'undefined' || typeof VideoDecoder === 'undefined';
         for (let index = 0; index < count; index++) {
             const part = index + 1;
-            send({ type: 'part', part, count });
 
             const trim = {
                 start: origin + index * seconds,

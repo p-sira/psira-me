@@ -26,7 +26,8 @@
             <button type="submit" class="cursor-pointer rounded-md border border-primary bg-surface px-4 py-2 font-semibold disabled:cursor-default disabled:opacity-60">Split video</button>
         </fieldset>
         <div class="mt-4" id="splitter-progress" hidden>
-            <progress aria-label="Splitting progress" max="1" class="block w-full accent-[var(--accent-tertiary)]"></progress>
+            <p id="splitter-processing" class="text-sm text-secondary" role="status"></p>
+            <progress aria-label="Splitting progress" aria-describedby="splitter-processing" max="1" class="block w-full accent-[var(--accent-tertiary)]"></progress>
             <button type="button" class="mt-3 cursor-pointer rounded-md border border-primary px-4 py-2 disabled:opacity-60">Cancel</button>
         </div>
         <p id="splitter-status" role="status" class="mt-3 text-sm text-secondary empty:hidden">JavaScript is required to split videos.</p>

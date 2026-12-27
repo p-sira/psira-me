@@ -17,6 +17,7 @@ const durationInput = form.querySelector<HTMLInputElement>('#splitter-duration')
 const status = form.querySelector<HTMLElement>('#splitter-status')!;
 const progressPanel = form.querySelector<HTMLElement>('#splitter-progress')!;
 const progress = progressPanel.querySelector('progress')!;
+const processing = progressPanel.querySelector<HTMLElement>('#splitter-processing')!;
 const cancel = progressPanel.querySelector('button')!;
 const results = document.querySelector<HTMLElement>('#splitter-results')!;
 const clips = results.querySelector('ol')!;
@@ -112,6 +113,7 @@ form.addEventListener('submit', (event) => {
     zipLink.download = `${basename}-clips.zip`;
     results.hidden = true;
     progress.removeAttribute('value');
+    processing.textContent = '';
     progressPanel.hidden = false;
     status.textContent = 'Reading video…';
 
@@ -128,11 +130,17 @@ form.addEventListener('submit', (event) => {
 
     cancel.onclick = () => finish('Splitting cancelled.');
     worker.onerror = () => finish('Could not start the video splitter in this browser.');
+    let mode = '';
     worker.onmessage = ({ data }: MessageEvent<SplitUpdate>) => {
         switch (data.type) {
             case 'part':
+                mode = data.compatibility ? 'Compatibility mode' : 'Standard mode';
+                processing.textContent = `${mode} · Detecting codecs…`;
                 status.textContent = `Splitting clip ${data.part} of ${data.count}…`;
                 progress.value = (data.part - 1) / data.count;
+                break;
+            case 'codecs':
+                processing.textContent = `${mode} · Video: ${data.video} · Audio: ${data.audio}`;
                 break;
             case 'progress':
                 progress.value = data.fraction;
