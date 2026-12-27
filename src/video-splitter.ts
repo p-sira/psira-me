@@ -140,9 +140,13 @@ form.addEventListener('submit', (event) => {
             case 'clip':
                 addClip(data.blob, data.filename, data.part);
                 break;
-            case 'done':
-                finish(`${data.count} ${data.count === 1 ? 'clip is' : 'clips are'} ready to download.`);
+            case 'done': {
+                const ready = `${data.count} ${data.count === 1 ? 'clip is' : 'clips are'} ready to download.`;
+                finish(data.copied
+                    ? `${ready} Compatibility mode may include extra frames around each cut, including hidden frames before playback starts.`
+                    : ready);
                 break;
+            }
             case 'error':
                 finish(data.message);
                 break;

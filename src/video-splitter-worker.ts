@@ -11,7 +11,7 @@ export type SplitUpdate =
     | { type: 'part'; part: number; count: number }
     | { type: 'progress'; fraction: number }
     | { type: 'clip'; part: number; filename: string; blob: Blob }
-    | { type: 'done'; count: number }
+    | { type: 'done'; count: number; copied: boolean }
     | { type: 'error'; message: string };
 
 const worker = self as unknown as DedicatedWorkerGlobalScope;
@@ -19,12 +19,43 @@ const send = (update: SplitUpdate) => worker.postMessage(update);
 
 class SplitError extends Error {}
 
-worker.onmessage = async ({ data: { file, seconds } }: MessageEvent<SplitRequest>) => {
-    if (typeof VideoEncoder === 'undefined' || typeof VideoDecoder === 'undefined') {
-        send({ type: 'error', message: 'Video splitting requires a browser with WebCodecs support.' });
-        return;
+async function createClip(
+    input: Input, format: Mp4OutputFormat, trim: { start: number; end: number },
+    index: number, count: number, copy: boolean,
+) {
+    const target = new BufferTarget();
+    const output = new Output({ format, target });
+    const conversion = await Conversion.init({
+        input,
+        output,
+        tracks: 'primary',
+        // MP4 edit lists hide frames needed to decode a cut between keyframes.
+        copy: copy ? { mode: 'preferred' } : false,
+        trim,
+        showWarnings: false,
+    });
+    if (!conversion.isValid || conversion.discardedTracks.length) {
+        await conversion.cancel();
+        const track = conversion.discardedTracks[0]?.track;
+        const kind = track?.isAudioTrack() ? 'audio' : 'video';
+        const codec = await track?.getCodec();
+        const label = codec ? `${kind} (${codec})` : kind;
+        throw new SplitError(`Could not save the ${label} track in MP4. Try a video with H.264 and AAC audio.`);
     }
 
+    let lastUpdate = 0;
+    conversion.onProgress = (fraction) => {
+        const now = performance.now();
+        if (now - lastUpdate < 100) return;
+        lastUpdate = now;
+        send({ type: 'progress', fraction: (index + fraction) / count });
+    };
+    await conversion.execute();
+    if (!target.buffer?.byteLength) throw new SplitError('The clip could not be created.');
+    return new Blob([target.buffer], { type: format.mimeType });
+}
+
+worker.onmessage = async ({ data: { file, seconds } }: MessageEvent<SplitRequest>) => {
     const input = new Input({
         source: new BlobSource(file),
         formats: [MP4, QTFF, WEBM, MATROSKA],
@@ -47,45 +78,31 @@ worker.onmessage = async ({ data: { file, seconds } }: MessageEvent<SplitRequest
         const basename = file.name.replace(/\.[^.]+$/, '').replace(/[\u0000-\u001f<>:"/\\|?*]/g, '_') || 'video';
         // A download can place the MP4 index at the end to avoid buffering media packets twice.
         const format = new Mp4OutputFormat({ fastStart: false });
+        let copied = typeof VideoEncoder === 'undefined' || typeof VideoDecoder === 'undefined';
         for (let index = 0; index < count; index++) {
             const part = index + 1;
             send({ type: 'part', part, count });
 
-            const target = new BufferTarget();
-            const output = new Output({ format, target });
-            const conversion = await Conversion.init({
-                input,
-                output,
-                tracks: 'primary',
-                // Re-encode so clip boundaries do not depend on source keyframe placement.
-                copy: false,
-                trim: {
-                    start: origin + index * seconds,
-                    end: Math.min(origin + part * seconds, end),
-                },
-                showWarnings: false,
-            });
-            if (!conversion.isValid || conversion.discardedTracks.length) {
-                throw new SplitError('This browser cannot convert the video or its audio codec. Try another browser or video.');
-            }
-
-            let lastUpdate = 0;
-            conversion.onProgress = (fraction) => {
-                const now = performance.now();
-                if (now - lastUpdate < 100) return;
-                lastUpdate = now;
-                send({ type: 'progress', fraction: (index + fraction) / count });
+            const trim = {
+                start: origin + index * seconds,
+                end: Math.min(origin + part * seconds, end),
             };
-            await conversion.execute();
-            if (!target.buffer?.byteLength) throw new SplitError('The clip could not be created.');
+            let blob: Blob;
+            try {
+                blob = await createClip(input, format, trim, index, count, copied);
+            } catch (error) {
+                if (copied) throw error;
+                // Some phone codecs pass capability checks but fail when encoding starts.
+                copied = true;
+                blob = await createClip(input, format, trim, index, count, copied);
+            }
 
             const number = String(part).padStart(String(count).length, '0');
             const filename = `${basename}-part-${number}${format.fileExtension}`;
-            const blob = new Blob([target.buffer], { type: format.mimeType });
             send({ type: 'clip', part, filename, blob });
         }
 
-        send({ type: 'done', count });
+        send({ type: 'done', count, copied });
     } catch (error) {
         console.error(error);
         send({
