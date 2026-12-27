@@ -1,5 +1,6 @@
 .vscode/
 public/
 node_modules/
+static/js/build/video-splitter*.js
 
 .yarn/* !.yarn/releases/ !.yarn/releases/*.cjs .yarn/cache/
