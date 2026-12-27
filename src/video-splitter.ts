@@ -17,7 +17,7 @@ const durationInput = form.querySelector<HTMLInputElement>('#splitter-duration')
 const status = form.querySelector<HTMLElement>('#splitter-status')!;
 const progressPanel = form.querySelector<HTMLElement>('#splitter-progress')!;
 const progress = progressPanel.querySelector('progress')!;
-const processing = progressPanel.querySelector<HTMLElement>('#splitter-processing')!;
+const processing = form.querySelector<HTMLElement>('#splitter-processing')!;
 const cancel = progressPanel.querySelector('button')!;
 const results = document.querySelector<HTMLElement>('#splitter-results')!;
 const clips = results.querySelector('ol')!;
@@ -26,6 +26,7 @@ const downloadSummary = downloadAll.querySelector('summary')!;
 const zipButton = results.querySelector<HTMLButtonElement>('#splitter-download-zip')!;
 const separateButton = results.querySelector<HTMLButtonElement>('#splitter-download-separate')!;
 const downloadStatus = results.querySelector<HTMLElement>('#splitter-download-status')!;
+const stopDownloads = results.querySelector<HTMLButtonElement>('#splitter-stop-downloads')!;
 const zipLink = results.querySelector<HTMLAnchorElement>('#splitter-zip-link')!;
 const clipFiles: { blob: Blob; link: HTMLAnchorElement }[] = [];
 
@@ -49,8 +50,35 @@ function closeDownloadMenu() {
 
 separateButton.addEventListener('click', () => {
     closeDownloadMenu();
-    for (const { link } of clipFiles) link.click();
-    downloadStatus.textContent = 'Separate downloads requested. If prompted, allow multiple downloads.';
+    fields.disabled = true;
+    downloadAll.hidden = true;
+    stopDownloads.hidden = false;
+    let requested = 0;
+    let timer: number;
+
+    function finishDownloads() {
+        window.clearTimeout(timer);
+        stopDownloads.onclick = null;
+        stopDownloads.hidden = true;
+        downloadAll.hidden = false;
+        fields.disabled = false;
+        downloadStatus.textContent = `Requested ${requested} of ${clipFiles.length} downloads. Check your browser’s downloads for any missing clips.`;
+    }
+
+    function requestNext() {
+        // Browsers can drop simultaneous downloads, especially while asking for permission.
+        clipFiles[requested].link.click();
+        requested++;
+        if (requested === clipFiles.length) {
+            finishDownloads();
+            return;
+        }
+        downloadStatus.textContent = `Requesting download ${requested} of ${clipFiles.length}. Allow multiple downloads if prompted.`;
+        timer = window.setTimeout(requestNext, 1000);
+    }
+
+    stopDownloads.onclick = finishDownloads;
+    requestNext();
 });
 
 zipButton.addEventListener('click', async () => {
@@ -62,6 +90,7 @@ zipButton.addEventListener('click', async () => {
 
     fields.disabled = true;
     zipButton.disabled = true;
+    separateButton.disabled = true;
     downloadStatus.textContent = 'Preparing ZIP…';
     try {
         const entries = clipFiles.map(({ blob, link }) => ({ input: blob, name: link.download }));
@@ -76,6 +105,7 @@ zipButton.addEventListener('click', async () => {
     } finally {
         fields.disabled = false;
         zipButton.disabled = false;
+        separateButton.disabled = false;
     }
 });
 
@@ -117,12 +147,14 @@ form.addEventListener('submit', (event) => {
     progressPanel.hidden = false;
     status.textContent = 'Reading video…';
 
+    const completedModes = new Set<string>();
     function finish(message: string) {
         worker.onmessage = null;
         worker.onerror = null;
         worker.terminate();
         cancel.onclick = null;
         progressPanel.hidden = true;
+        processing.textContent = Array.from(completedModes).join(' • ');
         fields.disabled = false;
         downloadAll.hidden = clipFiles.length === 0;
         status.textContent = message;
@@ -146,6 +178,7 @@ form.addEventListener('submit', (event) => {
                 progress.value = data.fraction;
                 break;
             case 'clip':
+                if (processing.textContent) completedModes.add(processing.textContent);
                 addClip(data.blob, data.filename, data.part);
                 break;
             case 'done': {

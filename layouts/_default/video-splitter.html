@@ -25,8 +25,8 @@
             </div>
             <button type="submit" class="cursor-pointer rounded-md border border-primary bg-surface px-4 py-2 font-semibold disabled:cursor-default disabled:opacity-60">Split video</button>
         </fieldset>
-        <div class="mt-4" id="splitter-progress" hidden>
-            <p id="splitter-processing" class="text-sm text-secondary" role="status"></p>
+        <p id="splitter-processing" class="mt-4 text-sm text-secondary empty:hidden" role="status"></p>
+        <div id="splitter-progress" hidden>
             <progress aria-label="Splitting progress" aria-describedby="splitter-processing" max="1" class="block w-full accent-[var(--accent-tertiary)]"></progress>
             <button type="button" class="mt-3 cursor-pointer rounded-md border border-primary px-4 py-2 disabled:opacity-60">Cancel</button>
         </div>
@@ -45,6 +45,7 @@
             </details>
         </div>
         <p id="splitter-download-status" role="status" class="mt-2 text-sm text-secondary empty:hidden"></p>
+        <button id="splitter-stop-downloads" type="button" class="mt-2 cursor-pointer underline" hidden>Stop remaining downloads</button>
         <a id="splitter-zip-link" class="mt-2 inline-block text-sm underline" hidden>Save ZIP file</a>
         <ol class="mt-3 divide-y divide-[var(--border)] rounded-xl border border-primary bg-secondary"></ol>
     </section>
