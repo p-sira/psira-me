@@ -42,7 +42,11 @@
 }
 
 /* Smooth theme transitions */
-.transit-theme {
+.transit-theme,
+#video-splitter,
+#video-splitter :is(input, button, .text-secondary),
+#splitter-file::file-selector-button,
+#splitter-results :is(summary, details > div, ol, li, .text-secondary) {
     @apply transition-colors duration-1000;
 }
 
