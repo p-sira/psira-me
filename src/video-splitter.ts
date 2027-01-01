@@ -1,18 +1,18 @@
-/*! client-zip
- * Copyright 2020 David Junger
- *
- * Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
- *
- * The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
- */
-import { downloadZip } from 'client-zip';
-import type { SplitRequest, SplitUpdate } from './video-splitter-worker';
+import { fileSize } from './lib/file-size';
+import { downloadZip } from './lib/download-zip';
+import type { VideoRequest, SplitUpdate } from './video-splitter-worker';
 
 const form = document.querySelector<HTMLFormElement>('#video-splitter')!;
 const fields = form.querySelector('fieldset')!;
 const fileInput = form.querySelector<HTMLInputElement>('#splitter-file')!;
+const operation = form.querySelector<HTMLSelectElement>('#video-operation')!;
+const splitFields = form.querySelector<HTMLElement>('#video-split-fields')!;
+const trimFields = form.querySelector<HTMLElement>('#video-trim-fields')!;
+const compressFields = form.querySelector<HTMLElement>('#video-compress-fields')!;
+const startInput = form.querySelector<HTMLInputElement>('#video-start')!;
+const endInput = form.querySelector<HTMLInputElement>('#video-end')!;
+const bitrate = form.querySelector<HTMLSelectElement>('#video-bitrate')!;
+const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
 const durationInput = form.querySelector<HTMLInputElement>('#splitter-duration')!;
 const status = form.querySelector<HTMLElement>('#splitter-status')!;
 const progressPanel = form.querySelector<HTMLElement>('#splitter-progress')!;
@@ -20,6 +20,7 @@ const progress = progressPanel.querySelector('progress')!;
 const processing = form.querySelector<HTMLElement>('#splitter-processing')!;
 const cancel = progressPanel.querySelector('button')!;
 const results = document.querySelector<HTMLElement>('#splitter-results')!;
+const resultsTitle = results.querySelector('h2')!;
 const clips = results.querySelector('ol')!;
 const downloadAll = results.querySelector<HTMLDetailsElement>('#splitter-download-all')!;
 const downloadSummary = downloadAll.querySelector('summary')!;
@@ -30,11 +31,11 @@ const stopDownloads = results.querySelector<HTMLButtonElement>('#splitter-stop-d
 const zipLink = results.querySelector<HTMLAnchorElement>('#splitter-zip-link')!;
 const clipFiles: { blob: Blob; link: HTMLAnchorElement }[] = [];
 
-function addClip(blob: Blob, filename: string, part: number) {
+function addClip(blob: Blob, filename: string, label: string) {
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
     link.download = filename;
-    link.textContent = `Download clip ${part}`;
+    link.textContent = label;
     link.className = 'block px-4 py-3 font-medium underline';
     const item = document.createElement('li');
     item.append(link);
@@ -109,15 +110,49 @@ zipButton.addEventListener('click', async () => {
     }
 });
 
+const labels = { split: 'Split', trim: 'Trim', compress: 'Compress' };
+
+function updateOperation() {
+    const mode = operation.value;
+    splitFields.hidden = durationInput.disabled = mode !== 'split';
+    trimFields.hidden = startInput.disabled = endInput.disabled = mode !== 'trim';
+    compressFields.hidden = bitrate.disabled = mode !== 'compress';
+    submit.textContent = `${labels[mode as keyof typeof labels]} video`;
+}
+
+operation.addEventListener('change', updateOperation);
+updateOperation();
+
 form.addEventListener('submit', (event) => {
     event.preventDefault();
     if (fields.disabled) return;
 
     const file = fileInput.files?.[0];
-    const seconds = durationInput.valueAsNumber;
-    if (!file || !Number.isSafeInteger(seconds) || seconds < 1) {
-        status.textContent = 'Choose a video and enter a whole number of seconds greater than zero.';
-        return;
+    if (!file) return;
+    let request: VideoRequest;
+    switch (operation.value) {
+        case 'trim': {
+            const start = startInput.valueAsNumber;
+            const end = endInput.value ? endInput.valueAsNumber : undefined;
+            if (!Number.isFinite(start) || start < 0 || (end !== undefined && (!Number.isFinite(end) || end <= start))) {
+                status.textContent = 'Enter an end time after the start time, or leave the end blank.';
+                endInput.focus();
+                return;
+            }
+            request = { file, mode: 'trim', start, end };
+            break;
+        }
+        case 'compress':
+            request = { file, mode: 'compress', bitrate: Number(bitrate.value) };
+            break;
+        default: {
+            const seconds = durationInput.valueAsNumber;
+            if (!Number.isSafeInteger(seconds) || seconds < 1) {
+                status.textContent = 'Enter a whole number of seconds greater than zero.';
+                return;
+            }
+            request = { file, mode: 'split', seconds };
+        }
     }
 
     let worker: Worker;
@@ -141,6 +176,7 @@ form.addEventListener('submit', (event) => {
     zipLink.hidden = true;
     const basename = file.name.replace(/\.[^.]+$/, '') || 'video';
     zipLink.download = `${basename}-clips.zip`;
+    resultsTitle.textContent = request.mode === 'split' ? 'Download clips' : 'Download video';
     results.hidden = true;
     progress.removeAttribute('value');
     processing.textContent = '';
@@ -156,11 +192,11 @@ form.addEventListener('submit', (event) => {
         progressPanel.hidden = true;
         processing.textContent = Array.from(completedModes).join(' • ');
         fields.disabled = false;
-        downloadAll.hidden = clipFiles.length === 0;
+        downloadAll.hidden = request.mode !== 'split' || clipFiles.length === 0;
         status.textContent = message;
     }
 
-    cancel.onclick = () => finish('Splitting cancelled.');
+    cancel.onclick = () => finish('Video processing cancelled.');
     worker.onerror = () => finish('Could not start the video splitter in this browser.');
     let mode = '';
     worker.onmessage = ({ data }: MessageEvent<SplitUpdate>) => {
@@ -168,7 +204,9 @@ form.addEventListener('submit', (event) => {
             case 'part':
                 mode = data.compatibility ? 'Compatibility mode' : 'Standard mode';
                 processing.textContent = `${mode} · Detecting codecs…`;
-                status.textContent = `Splitting clip ${data.part} of ${data.count}…`;
+                status.textContent = request.mode === 'split'
+                    ? `Splitting clip ${data.part} of ${data.count}…`
+                    : request.mode === 'trim' ? 'Trimming video…' : 'Compressing video…';
                 progress.value = (data.part - 1) / data.count;
                 break;
             case 'codecs':
@@ -179,9 +217,19 @@ form.addEventListener('submit', (event) => {
                 break;
             case 'clip':
                 if (processing.textContent) completedModes.add(processing.textContent);
-                addClip(data.blob, data.filename, data.part);
+                addClip(data.blob, data.filename, data.label);
                 break;
             case 'done': {
+                if (request.mode !== 'split') {
+                    if (request.mode === 'compress') {
+                        const size = clipFiles[0].blob.size;
+                        const sizes = `Original: ${fileSize(file.size)}. Compressed: ${fileSize(size)}.`;
+                        finish(size >= file.size ? `${sizes} Try a lower bitrate for a smaller file.` : sizes);
+                    } else {
+                        finish('Your video is ready to download.');
+                    }
+                    break;
+                }
                 const ready = `${data.count} ${data.count === 1 ? 'clip is' : 'clips are'} ready to download.`;
                 finish(data.copied
                     ? `${ready} Compatibility mode may include extra frames around each cut, including hidden frames before playback starts.`
@@ -193,7 +241,7 @@ form.addEventListener('submit', (event) => {
                 break;
         }
     };
-    worker.postMessage({ file, seconds } satisfies SplitRequest);
+    worker.postMessage(request);
 });
 
 if (!isSecureContext || typeof Worker === 'undefined') {

@@ -6,12 +6,16 @@ import {
     Mp4OutputFormat, Output, QTFF, WEBM,
 } from 'mediabunny';
 
-export type SplitRequest = { file: File; seconds: number };
+export type VideoRequest = { file: File } & (
+    | { mode: 'split'; seconds: number }
+    | { mode: 'trim'; start: number; end?: number }
+    | { mode: 'compress'; bitrate: number }
+);
 export type SplitUpdate =
     | { type: 'part'; part: number; count: number; compatibility: boolean }
     | { type: 'codecs'; video: string; audio: string }
     | { type: 'progress'; fraction: number }
-    | { type: 'clip'; part: number; filename: string; blob: Blob }
+    | { type: 'clip'; filename: string; blob: Blob; label: string }
     | { type: 'done'; count: number; copied: boolean }
     | { type: 'error'; message: string };
 
@@ -41,8 +45,8 @@ async function reportCodecs(output: Output) {
 }
 
 async function createClip(
-    input: Input, format: Mp4OutputFormat, trim: { start: number; end: number },
-    index: number, count: number, copy: boolean,
+    input: Input, format: Mp4OutputFormat, trim: { start: number; end: number } | undefined,
+    index: number, count: number, copy: boolean, edit?: { bitrate?: number },
 ) {
     send({ type: 'part', part: index + 1, count, compatibility: copy });
     const target = new BufferTarget();
@@ -52,8 +56,9 @@ async function createClip(
         output,
         tracks: 'primary',
         // MP4 edit lists hide frames needed to decode a cut between keyframes.
-        copy: copy ? { mode: 'preferred' } : false,
+        copy: copy || edit?.bitrate !== undefined ? { mode: 'preferred' } : false,
         trim,
+        video: edit ? { forceTranscode: true, bitrate: edit.bitrate } : undefined,
         showWarnings: false,
     });
     if (!conversion.isValid || conversion.discardedTracks.length) {
@@ -62,7 +67,9 @@ async function createClip(
         const kind = track?.isAudioTrack() ? 'audio' : 'video';
         const codec = await track?.getCodec();
         const label = codec ? `${kind} (${codec})` : kind;
-        throw new SplitError(`Could not save the ${label} track in MP4. Try a video with H.264 and AAC audio.`);
+        throw new SplitError(edit
+            ? `This browser could not re-encode the ${label} track for MP4.`
+            : `Could not save the ${label} track in MP4. Try a video with H.264 and AAC audio.`);
     }
 
     let lastUpdate = 0;
@@ -79,7 +86,8 @@ async function createClip(
     return new Blob([target.buffer], { type: format.mimeType });
 }
 
-worker.onmessage = async ({ data: { file, seconds } }: MessageEvent<SplitRequest>) => {
+worker.onmessage = async ({ data }: MessageEvent<VideoRequest>) => {
+    const { file, mode } = data;
     const input = new Input({
         source: new BlobSource(file),
         formats: [MP4, QTFF, WEBM, MATROSKA],
@@ -94,8 +102,7 @@ worker.onmessage = async ({ data: { file, seconds } }: MessageEvent<SplitRequest
 
         const origin = Math.max(0, await video.getFirstTimestamp());
         const end = await video.computeDuration();
-        const count = Math.ceil((end - origin) / seconds);
-        if (!Number.isSafeInteger(count) || count < 1) {
+        if (!Number.isFinite(end - origin) || end <= origin) {
             throw new SplitError('The video has no usable duration.');
         }
 
@@ -103,6 +110,28 @@ worker.onmessage = async ({ data: { file, seconds } }: MessageEvent<SplitRequest
         // A download can place the MP4 index at the end to avoid buffering media packets twice.
         const format = new Mp4OutputFormat({ fastStart: false });
         let copied = typeof VideoEncoder === 'undefined' || typeof VideoDecoder === 'undefined';
+        if (mode !== 'split') {
+            if (copied) throw new SplitError('Trimming and compression require a browser with video encoding support.');
+            const trim = mode === 'trim'
+                ? { start: origin + data.start, end: data.end === undefined ? end : Math.min(end, origin + data.end) }
+                : undefined;
+            // Allow small rounding differences when users enter a duration to the nearest millisecond.
+            if (mode === 'trim' && trim && (trim.start >= trim.end || (data.end !== undefined && origin + data.end > end + 0.001))) {
+                throw new SplitError(`Choose a start and end within the video’s ${(end - origin).toFixed(3)} seconds.`);
+            }
+            const blob = await createClip(input, format, trim, 0, 1, false,
+                mode === 'trim' ? {} : { bitrate: data.bitrate });
+            const action = mode === 'trim' ? 'trimmed' : 'compressed';
+            send({ type: 'clip', filename: `${basename}-${action}${format.fileExtension}`, blob, label: `Download ${action} video` });
+            send({ type: 'done', count: 1, copied: false });
+            return;
+        }
+
+        const { seconds } = data;
+        const count = Math.ceil((end - origin) / seconds);
+        if (!Number.isSafeInteger(count) || count < 1) {
+            throw new SplitError('Choose a clip duration greater than zero.');
+        }
         for (let index = 0; index < count; index++) {
             const part = index + 1;
 
@@ -122,7 +151,7 @@ worker.onmessage = async ({ data: { file, seconds } }: MessageEvent<SplitRequest
 
             const number = String(part).padStart(String(count).length, '0');
             const filename = `${basename}-part-${number}${format.fileExtension}`;
-            send({ type: 'clip', part, filename, blob });
+            send({ type: 'clip', filename, blob, label: `Download clip ${part}` });
         }
 
         send({ type: 'done', count, copied });
@@ -132,7 +161,9 @@ worker.onmessage = async ({ data: { file, seconds } }: MessageEvent<SplitRequest
             type: 'error',
             message: error instanceof SplitError
                 ? error.message
-                : 'Could not split this video. Try another video or a shorter clip duration.',
+                : mode === 'split'
+                    ? 'Could not split this video. Try another video or a shorter clip duration.'
+                    : 'Could not re-encode this video. Try a different source file or browser.',
         });
     } finally {
         input.dispose();
