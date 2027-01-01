@@ -1,0 +1,42 @@
+{{ define "content" }}
+<section class="mx-auto max-w-2xl px-4 py-8 scheme-light sm:px-6 sm:py-12 dark:scheme-dark">
+    {{ partial "tool-heading.html" . }}
+    <form id="image-converter" class="mt-6 rounded-xl border border-primary bg-secondary p-4 sm:p-6">
+        <fieldset disabled class="min-w-0 space-y-5">
+            <div>
+                <label for="convert-images" class="block font-semibold">Images</label>
+                <input id="convert-images" type="file" accept="image/*" multiple required aria-describedby="convert-images-help"
+                    class="mt-2 block w-full rounded-md border border-primary bg-primary p-2 text-sm file:mr-3 file:cursor-pointer file:rounded-sm file:bg-[var(--surface)] file:px-3 file:py-2">
+                <p id="convert-images-help" class="mt-2 text-sm text-secondary">Exports drop original metadata such as location and camera details. Animated images export as stills.</p>
+            </div>
+            <div class="grid gap-4 sm:grid-cols-2">
+                <label class="block font-semibold">Output format
+                    <select id="convert-format" class="mt-2 block w-full rounded-md border border-primary bg-primary px-3 py-2 font-normal">
+                        <option value="image/webp">WebP</option>
+                        <option value="image/jpeg">JPEG</option>
+                        <option value="image/png">PNG</option>
+                    </select>
+                </label>
+                <label id="convert-quality-row" class="block font-semibold">Quality (%)
+                    <input id="convert-quality" type="number" min="1" max="100" value="80" required class="mt-2 block w-full rounded-md border border-primary bg-primary px-3 py-2 font-normal">
+                </label>
+                <label class="block font-semibold">Max width (px)
+                    <input id="convert-width" type="number" min="1" placeholder="Original" aria-describedby="convert-resize-help" class="mt-2 block w-full rounded-md border border-primary bg-primary px-3 py-2 font-normal">
+                </label>
+                <label class="block font-semibold">Max height (px)
+                    <input id="convert-height" type="number" min="1" placeholder="Original" aria-describedby="convert-resize-help" class="mt-2 block w-full rounded-md border border-primary bg-primary px-3 py-2 font-normal">
+                </label>
+            </div>
+            <p id="convert-resize-help" class="text-sm text-secondary">Images keep their proportions and only shrink. JPEG fills transparent areas with white.</p>
+            <button type="submit" class="min-h-11 cursor-pointer rounded-md border border-primary bg-surface px-4 py-2 font-semibold">Convert images</button>
+        </fieldset>
+        <p role="status" class="mt-3 text-sm text-secondary [overflow-wrap:anywhere] empty:hidden">JavaScript is required to convert images.</p>
+    </form>
+    <section id="convert-results" aria-labelledby="convert-results-title" class="mt-8" hidden>
+        <h2 id="convert-results-title" class="text-xl font-semibold">Results</h2>
+        <button type="button" class="mt-3 min-h-11 cursor-pointer rounded-md border border-primary bg-surface px-4 py-2 font-semibold disabled:opacity-60" hidden>Download all as ZIP</button>
+        <ul class="mt-3 divide-y divide-[var(--border)] rounded-xl border border-primary bg-secondary"></ul>
+    </section>
+</section>
+<script src="{{ "js/build/image-converter.js" | relURL }}" defer></script>
+{{ end }}
