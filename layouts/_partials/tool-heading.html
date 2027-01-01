@@ -1,0 +1,5 @@
+{{ with site.GetPage "/tools" }}
+<a href="{{ .RelPermalink }}" class="mb-3 inline-block text-sm text-secondary underline">Tools</a>
+{{ end }}
+<h1 class="text-3xl font-bold sm:text-4xl">{{ .Title }}</h1>
+<p class="mt-3 text-secondary">{{ .Description }}</p>
