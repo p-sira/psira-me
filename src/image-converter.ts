@@ -1,5 +1,4 @@
 import { fileSize } from './lib/file-size';
-import { downloadZip } from './lib/download-zip';
 
 const form = document.querySelector<HTMLFormElement>('#image-converter')!;
 const fields = form.querySelector('fieldset')!;
@@ -123,6 +122,7 @@ zipButton.addEventListener('click', async () => {
     status.textContent = 'Preparing ZIP…';
     try {
         if (!archiveUrl) {
+            const { downloadZip } = await import('./lib/download-zip');
             archiveUrl = URL.createObjectURL(await downloadZip(files).blob());
             urls.push(archiveUrl);
         }

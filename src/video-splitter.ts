@@ -1,5 +1,4 @@
 import { fileSize } from './lib/file-size';
-import { downloadZip } from './lib/download-zip';
 import type { VideoRequest, SplitUpdate } from './video-splitter-worker';
 
 const form = document.querySelector<HTMLFormElement>('#video-splitter')!;
@@ -94,6 +93,7 @@ zipButton.addEventListener('click', async () => {
     separateButton.disabled = true;
     downloadStatus.textContent = 'Preparing ZIP…';
     try {
+        const { downloadZip } = await import('./lib/download-zip');
         const entries = clipFiles.map(({ blob, link }) => ({ input: blob, name: link.download }));
         const archive = await downloadZip(entries).blob();
         zipLink.href = URL.createObjectURL(archive);
@@ -157,7 +157,7 @@ form.addEventListener('submit', (event) => {
 
     let worker: Worker;
     try {
-        worker = new Worker(form.dataset.worker!);
+        worker = new Worker(form.dataset.worker!, { type: 'module' });
     } catch (error) {
         status.textContent = 'Could not start the video splitter in this browser.';
         console.error(error);

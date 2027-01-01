@@ -7,5 +7,6 @@ static/js/build/image-to-pdf.js
 static/js/build/image-converter.js
 static/js/build/pdf-pages.js
 static/js/build/qr-code.js
+static/js/build/chunks/
 
 .yarn/* !.yarn/releases/ !.yarn/releases/*.cjs .yarn/cache/

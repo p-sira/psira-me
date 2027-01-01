@@ -1,4 +1,4 @@
-import { degrees, PDFDocument, PDFPage } from 'pdf-lib';
+import type { PDFDocument, PDFPage } from 'pdf-lib';
 
 const form = document.querySelector<HTMLFormElement>('#pdf-pages')!;
 const fields = form.querySelector('fieldset')!;
@@ -95,6 +95,7 @@ input.addEventListener('change', async () => {
     const failed: string[] = [];
     let count = 0;
     try {
+        const { PDFDocument } = await import('./lib/pdf-engine');
         for (const file of files) {
             try {
                 const source = await PDFDocument.load(await file.arrayBuffer(), { updateMetadata: false });
@@ -111,6 +112,9 @@ input.addEventListener('change', async () => {
         if (failed.length) {
             status.append(` Could not open: ${failed.join(', ')}. Choose readable PDFs without password protection.`);
         }
+    } catch (error) {
+        console.error(error);
+        status.textContent = 'Could not load the PDF editor. Reload the page and try again.';
     } finally {
         fields.disabled = false;
     }
@@ -131,6 +135,7 @@ form.addEventListener('submit', async event => {
     fields.disabled = true;
     status.textContent = 'Creating PDF…';
     try {
+        const { degrees, PDFDocument } = await import('./lib/pdf-engine');
         const output = await PDFDocument.create();
         const groups = new Map<PDFDocument, Page[]>();
         for (const page of selected) {

@@ -26,8 +26,8 @@
   "scripts": {
     "build:css": "yarn tailwindcss -i ./assets/css/main.css -o ./assets/css/tailwind.css --watch=false --minify",
     "check": "tsc -p tsconfig.json --noEmit",
-    "build:js": "esbuild src/*.ts --bundle --minify --target=es2020 --outdir=static/js/build",
-    "watch:js": "esbuild src/*.ts --bundle --target=es2020 --outdir=static/js/build --watch",
+    "build:js": "esbuild src/*.ts --bundle --format=esm --splitting --chunk-names='chunks/[name]-[hash]' --minify --target=es2020 --outdir=static/js/build",
+    "watch:js": "esbuild src/*.ts --bundle --format=esm --splitting --chunk-names='chunks/[name]-[hash]' --target=es2020 --outdir=static/js/build --watch",
     "build": "yarn build:css && yarn check && yarn build:js && hugo --cleanDestinationDir --minify",
     "dev": "yarn build:css && yarn build:js && hugo server -D -F",
     "watch:css": "yarn tailwindcss -i ./assets/css/main.css -o ./assets/css/tailwind.css --watch"

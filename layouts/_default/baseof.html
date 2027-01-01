@@ -16,9 +16,9 @@
     {{ partial "footer.html" . }}
 
     <!-- Other JavaScripts -->
-    <script src="{{ "js/build/popup.js" | relURL }}"></script>
-    <script src="{{ "js/build/badges.js" | relURL }}" defer></script>
-    <script src="{{ "js/build/theme.js" | relURL }}" defer></script>
+    <script type="module" src="{{ "js/build/popup.js" | relURL }}"></script>
+    <script type="module" src="{{ "js/build/badges.js" | relURL }}"></script>
+    <script type="module" src="{{ "js/build/theme.js" | relURL }}"></script>
 </body>
 
 </html>

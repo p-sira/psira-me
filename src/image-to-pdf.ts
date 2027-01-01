@@ -1,4 +1,4 @@
-import { PDFDocument, PageSizes } from 'pdf-lib';
+export {};
 
 const form = document.querySelector<HTMLFormElement>('#image-to-pdf')!;
 const fields = form.querySelector('fieldset')!;
@@ -86,14 +86,16 @@ function stopDrag() {
 }
 
 function dropIndex(from: number, y: number) {
-    let index = 0;
-    for (const [position, { item }] of pages.entries()) {
-        if (position === from) continue;
+    let first = 0;
+    let last = pages.length - 1;
+    while (first < last) {
+        const middle = Math.floor((first + last) / 2);
+        const { item } = pages[middle < from ? middle : middle + 1];
         const { top, height } = item.getBoundingClientRect();
-        if (y < top + height / 2) break;
-        index++;
+        if (y < top + height / 2) last = middle;
+        else first = middle + 1;
     }
-    return index;
+    return first;
 }
 
 function trackDrag() {
@@ -217,7 +219,9 @@ form.addEventListener('submit', async (event) => {
     stopDrag();
     clearDownload();
     fields.disabled = true;
+    status.textContent = 'Preparing PDF…';
     try {
+        const { PDFDocument, PageSizes } = await import('./lib/pdf-engine');
         const pdf = await PDFDocument.create();
         for (const [index, { file }] of pages.entries()) {
             status.textContent = `Adding page ${index + 1} of ${pages.length}…`;
