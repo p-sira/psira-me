@@ -1799,10 +1799,18 @@ __metadata:
     pdf-lib: "npm:1.17.1"
     postcss: "npm:^8.5.6"
     postcss-cli: "npm:^11.0.1"
+    qrcode-generator: "npm:2.0.4"
     tailwindcss: "npm:^4.1.16"
     typescript: "npm:^5.9.3"
   languageName: unknown
   linkType: soft
+
+"qrcode-generator@npm:2.0.4":
+  version: 2.0.4
+  resolution: "qrcode-generator@npm:2.0.4"
+  checksum: 10c0/52dc3894bda6afecf09cb36aba9c181f3c4641fcbeac40c2af05d68da1383e3a1c7354bd3dc8c5e2a199d2e62314bbdec8cb4fbbd00bcfda40de56bb36bfdb17
+  languageName: node
+  linkType: hard
 
 "read-cache@npm:^1.0.0":
   version: 1.0.0
