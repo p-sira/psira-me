@@ -1,0 +1,8 @@
+<svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    {{ if eq . "up" }}<path d="m6 11 6-6 6 6M12 5v14"/>
+    {{ else if eq . "down" }}<path d="m6 13 6 6 6-6m-6 6V5"/>
+    {{ else if eq . "rotate" }}<path d="M21 3v6h-6m5.6 0a9 9 0 1 0 .4 5"/>
+    {{ else if eq . "remove" }}<path d="m6 6 12 12M18 6 6 18"/>
+    {{ else if eq . "download" }}<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>
+    {{ end }}
+</svg>

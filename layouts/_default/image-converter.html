@@ -36,6 +36,11 @@
         <h2 id="convert-results-title" class="text-xl font-semibold">Results</h2>
         <button type="button" class="mt-3 min-h-11 cursor-pointer rounded-md border border-primary bg-surface px-4 py-2 font-semibold disabled:opacity-60" hidden>Download all as ZIP</button>
         <ul class="mt-3 divide-y divide-[var(--border)] rounded-xl border border-primary bg-secondary"></ul>
+        <template>
+            <a class="inline-flex min-h-11 items-center gap-2 font-semibold underline">
+                {{ partial "tool-icon.html" "download" }}<span></span>
+            </a>
+        </template>
     </section>
 </section>
 <script type="module" src="{{ "js/build/image-converter.js" | relURL }}"></script>

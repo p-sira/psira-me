@@ -199,7 +199,7 @@ input.addEventListener('change', () => {
             const canvas = item.querySelector('canvas')!;
             const message = item.querySelector<HTMLElement>('[data-preview-status]')!;
             try {
-                await drawImage(file, canvas, 128);
+                await drawImage(file, canvas, 288);
                 message.hidden = true;
                 canvas.hidden = false;
             } catch {

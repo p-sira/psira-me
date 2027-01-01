@@ -12,6 +12,7 @@ const status = form.querySelector<HTMLElement>('[role="status"]')!;
 const results = document.querySelector<HTMLElement>('#convert-results')!;
 const list = results.querySelector('ul')!;
 const zipButton = results.querySelector('button')!;
+const downloadTemplate = results.querySelector('template')!;
 const files: { input: Blob; name: string }[] = [];
 const urls: string[] = [];
 let archiveUrl: string | undefined;
@@ -91,11 +92,11 @@ form.addEventListener('submit', async event => {
                     name = `${basename}-${suffix}.${extension}`;
                 }
                 names.add(name.toLowerCase());
-                const link = document.createElement('a');
+                const link = downloadTemplate.content.querySelector('a')!.cloneNode(true) as HTMLAnchorElement;
                 link.href = URL.createObjectURL(blob);
                 link.download = name;
-                link.textContent = `Download ${name}`;
-                link.className = 'font-semibold underline';
+                link.setAttribute('aria-label', `Download ${name}`);
+                link.querySelector('span')!.textContent = name;
                 urls.push(link.href);
                 files.push({ name, input: blob });
                 const details = document.createElement('p');

@@ -21,6 +21,7 @@ const cancel = progressPanel.querySelector('button')!;
 const results = document.querySelector<HTMLElement>('#splitter-results')!;
 const resultsTitle = results.querySelector('h2')!;
 const clips = results.querySelector('ol')!;
+const downloadTemplate = results.querySelector('template')!;
 const downloadAll = results.querySelector<HTMLDetailsElement>('#splitter-download-all')!;
 const downloadSummary = downloadAll.querySelector('summary')!;
 const zipButton = results.querySelector<HTMLButtonElement>('#splitter-download-zip')!;
@@ -31,11 +32,11 @@ const zipLink = results.querySelector<HTMLAnchorElement>('#splitter-zip-link')!;
 const clipFiles: { blob: Blob; link: HTMLAnchorElement }[] = [];
 
 function addClip(blob: Blob, filename: string, label: string) {
-    const link = document.createElement('a');
+    const link = downloadTemplate.content.querySelector('a')!.cloneNode(true) as HTMLAnchorElement;
     link.href = URL.createObjectURL(blob);
     link.download = filename;
-    link.textContent = label;
-    link.className = 'block px-4 py-3 font-medium underline';
+    link.setAttribute('aria-label', `Download ${label}`);
+    link.querySelector('span')!.textContent = label;
     const item = document.createElement('li');
     item.append(link);
     clips.append(item);

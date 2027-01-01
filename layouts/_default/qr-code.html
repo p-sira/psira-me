@@ -13,7 +13,8 @@
     </form>
     <section id="qr-result" class="mt-6" aria-label="QR code result" hidden>
         <canvas class="block h-auto w-full max-w-64 [image-rendering:pixelated]" role="img" aria-label="QR code for the supplied text"></canvas>
-        <a download="qr-code.png" class="mt-4 inline-block rounded-md border border-primary bg-surface px-4 py-3 font-semibold underline">Download PNG</a>
+        <a download="qr-code.png" aria-label="Download PNG" title="Download PNG"
+            class="mt-4 inline-grid size-11 place-items-center rounded-md border border-primary bg-surface">{{ partial "tool-icon.html" "download" }}</a>
     </section>
 </section>
 <script type="module" src="{{ "js/build/qr-code.js" | relURL }}"></script>

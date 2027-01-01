@@ -122,7 +122,7 @@ worker.onmessage = async ({ data }: MessageEvent<VideoRequest>) => {
             const blob = await createClip(input, format, trim, 0, 1, false,
                 mode === 'trim' ? {} : { bitrate: data.bitrate });
             const action = mode === 'trim' ? 'trimmed' : 'compressed';
-            send({ type: 'clip', filename: `${basename}-${action}${format.fileExtension}`, blob, label: `Download ${action} video` });
+            send({ type: 'clip', filename: `${basename}-${action}${format.fileExtension}`, blob, label: `${action} video` });
             send({ type: 'done', count: 1, copied: false });
             return;
         }
@@ -151,7 +151,7 @@ worker.onmessage = async ({ data }: MessageEvent<VideoRequest>) => {
 
             const number = String(part).padStart(String(count).length, '0');
             const filename = `${basename}-part-${number}${format.fileExtension}`;
-            send({ type: 'clip', filename, blob, label: `Download clip ${part}` });
+            send({ type: 'clip', filename, blob, label: `clip ${part}` });
         }
 
         send({ type: 'done', count, copied });

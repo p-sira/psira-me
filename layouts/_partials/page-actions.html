@@ -1,0 +1,8 @@
+<div class="flex flex-wrap [&_button]:grid [&_button]:size-11 [&_button]:cursor-pointer [&_button]:place-items-center [&_button]:rounded-md [&_button:disabled]:cursor-default [&_button:disabled]:opacity-50 [&_button:enabled:hover]:bg-surface">
+    <button type="button" data-action="up" title="Move up">{{ partial "tool-icon.html" "up" }}</button>
+    <button type="button" data-action="down" title="Move down">{{ partial "tool-icon.html" "down" }}</button>
+    {{ if .rotate }}
+    <button type="button" data-action="rotate" title="Rotate clockwise">{{ partial "tool-icon.html" "rotate" }}</button>
+    {{ end }}
+    <button type="button" data-action="remove" title="Remove page">{{ partial "tool-icon.html" "remove" }}</button>
+</div>
