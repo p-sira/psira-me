@@ -1,6 +1,14 @@
 ---
 title: Tools
+layout: tools
+private_media: true
+groups:
+  - title: Images
+    pages: [image-converter]
+  - title: PDFs
+    pages: [image-to-pdf, pdf-pages]
+  - title: Video
+    pages: [video-splitter]
+  - title: QR codes
+    pages: [qr-code]
 ---
-
-- [Video Splitter]({{< relref "video-splitter" >}}) — Split a video into MP4 clips on your device.
-- [Image to PDF]({{< relref "image-to-pdf" >}}) — Combine images into a PDF on your device.
