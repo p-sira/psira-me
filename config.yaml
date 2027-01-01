@@ -1,4 +1,5 @@
 baseURL: "https://psira.me/"
+enableRobotsTXT: true
 languageCode: "en-us"
 title: "Psira"
 description: "Personal website of Sira Pornsiriprasert (สิร พรศิริประเสริฐ)"

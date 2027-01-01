@@ -1,6 +1,6 @@
 ---
-title: PDF Pages
-description: Merge PDFs, reorder and rotate pages, and extract a page range in your browser.
+title: Merge, Reorder & Extract PDF Pages
+description: Combine multiple PDFs, reorder or rotate pages, and download a selected page range. Your files stay on your device.
 layout: pdf-pages
 private_media: true
 ---

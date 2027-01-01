@@ -1,6 +1,6 @@
 ---
-title: Image Compressor & Converter
-description: Resize and convert images in batches, with control over output quality and without original photo metadata.
+title: Batch Image Compressor & Converter
+description: Compress, resize, and convert images in batches to WebP, JPEG, or PNG. Adjust output quality and remove photo metadata in your browser.
 layout: image-converter
 private_media: true
 ---
