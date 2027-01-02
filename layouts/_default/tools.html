@@ -10,7 +10,7 @@
                 {{ range .pages }}
                 {{ with site.GetPage . }}
                 <li>
-                    <a href="{{ .RelPermalink }}" class="font-semibold underline">{{ .Title }}</a>
+                    <a href="{{ if hugo.IsServer }}{{ .RelPermalink }}{{ else }}{{ .Params.tool_url | default .RelPermalink }}{{ end }}" class="font-semibold underline">{{ .Title }}</a>
                     <p class="mt-1 text-sm text-secondary">{{ .Description }}</p>
                 </li>
                 {{ end }}

@@ -28,7 +28,7 @@ The Hugo publishing workflow serves the Tools page. A separate Cloudflare Worker
    npx wrangler@4 deploy --secrets-file .dev.vars.production
    ```
 
-4. Publish the Hugo site using the existing workflow. Test sign-in at `https://psira.me/url-shortener/` with a Mahidol account, then open a created link in a signed-out browser.
+4. Publish the Hugo site using the existing workflow. Test sign-in at `https://psira.me/go` with a Mahidol account, then open a created link in a signed-out browser.
 
 ## License
 

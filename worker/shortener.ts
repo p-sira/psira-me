@@ -212,7 +212,7 @@ export default {
     async fetch(request: Request, env: Env) {
         const url = new URL(request.url);
         try {
-            if (url.pathname.startsWith('/go/')) {
+            if (url.pathname.startsWith('/go/') && url.pathname !== '/go/') {
                 return await redirect(request, url.pathname.slice('/go/'.length).replace(/\/$/, ''), env.LINKS);
             }
             if (url.pathname === apiPath + '/config' && request.method === 'GET') {
