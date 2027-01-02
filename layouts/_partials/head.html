@@ -44,7 +44,16 @@
     }
 </script>
 
-{{ if not .Params.private_media }}
+{{ if .Params.abacus_key }}
+<script>
+    fetch({{ printf "https://abacus.jasoncameron.dev/hit/psira.me/%s" (urlquery .Params.abacus_key) }}, {
+        cache: 'no-store',
+        credentials: 'omit',
+        mode: 'no-cors',
+        referrerPolicy: 'no-referrer',
+    }).catch(() => {});
+</script>
+{{ else if not .Params.private_media }}
 <!-- View Count -->
 <script>
     function cb(response) {

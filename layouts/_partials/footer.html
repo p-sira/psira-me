@@ -21,9 +21,11 @@
                         </a>
                     </div>
 
+                    {{ if not (or .Params.private_media .Params.abacus_key) }}
                     <div id="page-view-count" class="text-sm text-secondary transit-theme hidden">
                         <p><span id="abacus"></span> page visits</p>
                     </div>
+                    {{ end }}
                 </div>
             </div>
         </div>
