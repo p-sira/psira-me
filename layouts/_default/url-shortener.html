@@ -24,10 +24,13 @@
                 </div>
                 <div id="shortener-custom-id">
                     <label for="shortener-id" class="block font-semibold">Custom ID (optional)</label>
-                    <input id="shortener-id" type="text" maxlength="64" pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
-                        autocapitalize="none" spellcheck="false" aria-describedby="shortener-id-help" placeholder="my-link"
-                        class="mt-1 block w-full rounded-md border border-primary bg-primary px-3 py-2">
-                    <p id="shortener-id-help" class="mt-1 text-sm text-secondary">Choose the part after psira.me/go/. Use lowercase letters, digits, and single hyphens between words.</p>
+                    <div class="mt-1 flex items-center rounded-md border border-primary bg-primary focus-within:outline-2 focus-within:outline-offset-2">
+                        <span id="shortener-id-prefix" class="shrink-0 border-r border-primary px-3 py-2 text-sm text-secondary">https://psira.me/go/</span>
+                        <input id="shortener-id" type="text" maxlength="64" pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
+                            autocapitalize="none" spellcheck="false" aria-describedby="shortener-id-prefix shortener-id-help" placeholder="my-link"
+                            class="min-w-0 flex-1 bg-transparent px-3 py-2 focus:outline-none">
+                    </div>
+                    <p id="shortener-id-help" class="mt-1 text-sm text-secondary">Use lowercase letters, digits, and single hyphens between words.</p>
                 </div>
                 <div>
                     <label class="flex w-fit cursor-pointer items-center gap-2 font-semibold">
