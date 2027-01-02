@@ -1,6 +1,6 @@
 ---
-title: Browser Tools for Images, PDFs, Video & QR Codes
-description: Compress and convert images, create and edit PDFs, split or trim videos, and generate QR codes. Your files and text stay on your device.
+title: Tools for Images, PDFs, Video & Links
+description: Convert images, edit PDFs, split videos, generate QR codes, and shorten URLs.
 layout: tools
 private_media: true
 groups:
@@ -10,6 +10,6 @@ groups:
     pages: [image-to-pdf, pdf-pages]
   - title: Video
     pages: [video-splitter]
-  - title: QR codes
-    pages: [qr-code]
+  - title: Links
+    pages: [qr-code, url-shortener]
 ---

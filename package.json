@@ -8,6 +8,8 @@
   "repository": "https://github.com/p-sira/psira-me/",
   "packageManager": "yarn@4.10.3",
   "dependencies": {
+    "@clerk/backend": "^3.41.0",
+    "@clerk/clerk-js": "^6.50.6",
     "@tailwindcss/cli": "^4.1.16",
     "client-zip": "2.6.0",
     "mediabunny": "1.66.8",
@@ -16,6 +18,7 @@
     "qrcode-generator": "2.0.4"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261229.1",
     "autoprefixer": "^10.4.21",
     "esbuild": "^0.25.0",
     "postcss": "^8.5.6",
@@ -25,7 +28,7 @@
   },
   "scripts": {
     "build:css": "yarn tailwindcss -i ./assets/css/main.css -o ./assets/css/tailwind.css --watch=false --minify",
-    "check": "tsc -p tsconfig.json --noEmit",
+    "check": "tsc -p tsconfig.json --noEmit && tsc -p worker/tsconfig.json --noEmit",
     "build:js": "esbuild src/*.ts --bundle --format=esm --splitting --chunk-names='chunks/[name]-[hash]' --minify --target=es2020 --outdir=static/js/build",
     "watch:js": "esbuild src/*.ts --bundle --format=esm --splitting --chunk-names='chunks/[name]-[hash]' --target=es2020 --outdir=static/js/build --watch",
     "build": "yarn build:css && yarn check && yarn build:js && hugo --cleanDestinationDir --minify",

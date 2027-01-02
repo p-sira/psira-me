@@ -1,0 +1,69 @@
+{{ define "content" }}
+<section class="mx-auto max-w-3xl px-4 py-8 scheme-light sm:px-6 sm:py-12 dark:scheme-dark">
+    {{ partial "tool-heading.html" . }}
+    <div class="mt-5 flex gap-2">
+        <button type="button" id="shortener-sign-in" hidden class="min-h-11 cursor-pointer rounded-md border border-primary bg-surface px-4 py-2 font-semibold">Sign in with Google</button>
+        <button type="button" id="shortener-sign-out" hidden class="min-h-11 cursor-pointer rounded-md border border-primary bg-surface px-4 py-2 font-semibold">Sign out</button>
+    </div>
+    <p id="shortener-auth-status" role="status" class="mt-2 text-sm text-secondary empty:hidden">Loading sign-in…</p>
+    <noscript><p class="mt-3 text-secondary">Enable JavaScript to sign in and manage short links.</p></noscript>
+
+    <div id="shortener-manager" hidden>
+        <form id="shortener-form" class="mt-5 rounded-xl border border-primary bg-secondary p-4 sm:p-6">
+            <fieldset class="min-w-0 space-y-4">
+                <legend id="shortener-form-title" class="mb-4 text-xl font-semibold">Create a short link</legend>
+                <div>
+                    <label for="shortener-destination" class="block font-semibold">Destination URL</label>
+                    <input id="shortener-destination" type="url" required maxlength="2048" placeholder="https://example.com"
+                        class="mt-1 block w-full rounded-md border border-primary bg-primary px-3 py-2">
+                </div>
+                <div>
+                    <label for="shortener-name" class="block font-semibold">Link name (optional)</label>
+                    <input id="shortener-name" type="text" maxlength="100"
+                        class="mt-1 block w-full rounded-md border border-primary bg-primary px-3 py-2">
+                </div>
+                <div id="shortener-custom-id">
+                    <label for="shortener-id" class="block font-semibold">Custom ID (optional)</label>
+                    <input id="shortener-id" type="text" maxlength="64" pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
+                        autocapitalize="none" spellcheck="false" aria-describedby="shortener-id-help" placeholder="my-link"
+                        class="mt-1 block w-full rounded-md border border-primary bg-primary px-3 py-2">
+                    <p id="shortener-id-help" class="mt-1 text-sm text-secondary">Choose the part after psira.me/go/. Use lowercase letters, digits, and single hyphens between words.</p>
+                </div>
+                <div>
+                    <label class="flex w-fit cursor-pointer items-center gap-2 font-semibold">
+                        <input id="shortener-permanent" type="checkbox" aria-describedby="shortener-expiration-help">
+                        Make this link permanent
+                    </label>
+                    <p id="shortener-expiration-help" class="mt-1 text-sm text-secondary">Links expire after 30 days by default. Permanent links have no scheduled expiry, but their continued availability is not guaranteed.</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button type="submit" class="min-h-11 cursor-pointer rounded-md border border-primary bg-surface px-4 py-2 font-semibold">Create link</button>
+                    <button type="button" id="shortener-cancel" hidden class="min-h-11 cursor-pointer rounded-md border border-primary px-4 py-2">Cancel edit</button>
+                </div>
+            </fieldset>
+        </form>
+
+        <section class="mt-8" aria-labelledby="shortener-list-title">
+            <h2 id="shortener-list-title" tabindex="-1" class="text-xl font-semibold">Your links</h2>
+            <p id="shortener-action-status" role="status" class="mt-2 break-all text-sm text-secondary empty:hidden"></p>
+            <p id="shortener-empty" hidden class="mt-2 text-secondary">You haven’t created any links yet.</p>
+            <ul id="shortener-list" class="mt-3 space-y-3"></ul>
+            <button type="button" id="shortener-more" hidden class="mt-4 min-h-11 cursor-pointer rounded-md border border-primary px-4 py-2">Load more</button>
+        </section>
+    </div>
+    <template id="shortener-link-template">
+        <li class="rounded-xl border border-primary bg-secondary p-4">
+            <p data-name class="break-words font-semibold"></p>
+            <a data-short class="break-all underline" rel="noreferrer"></a>
+            <p data-destination class="mt-1 break-all text-sm text-secondary"></p>
+            <p data-expiration class="mt-1 text-sm text-secondary"></p>
+            <div class="mt-3 flex flex-wrap gap-2">
+                <button type="button" data-action="copy" class="min-h-11 cursor-pointer rounded-md border border-primary px-3 py-2">Copy</button>
+                <button type="button" data-action="edit" class="min-h-11 cursor-pointer rounded-md border border-primary px-3 py-2">Edit</button>
+                <button type="button" data-action="delete" class="min-h-11 cursor-pointer rounded-md border border-primary px-3 py-2">Delete</button>
+            </div>
+        </li>
+    </template>
+</section>
+<script type="module" src="{{ "js/build/url-shortener.js" | relURL }}"></script>
+{{ end }}
