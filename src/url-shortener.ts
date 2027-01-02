@@ -25,6 +25,10 @@ const destination = get<HTMLInputElement>('destination');
 const name = get<HTMLInputElement>('name');
 const id = get<HTMLInputElement>('id');
 const permanent = get<HTMLInputElement>('permanent');
+const generateQR = get<HTMLInputElement>('generate-qr');
+const qrDialog = get<HTMLDialogElement>('qr-dialog');
+const qrCanvas = get<HTMLCanvasElement>('qr-canvas');
+const qrDownload = get<HTMLAnchorElement>('qr-download');
 const cancel = get<HTMLButtonElement>('cancel');
 const status = get('action-status');
 const list = get<HTMLUListElement>('list');
@@ -45,6 +49,26 @@ function shortURL(id: string) {
 
 function expired(link: Link) {
     return link.expiresAt !== null && link.expiresAt <= Date.now();
+}
+
+async function showQRCode(link: Link) {
+    if (expired(link)) {
+        status.textContent = 'This short link has expired.';
+        return;
+    }
+
+    try {
+        const { drawQRCode } = await import('./lib/qr-code');
+        const url = shortURL(link.id);
+        drawQRCode(qrCanvas, url);
+        qrDownload.href = qrCanvas.toDataURL('image/png');
+        qrDownload.download = link.id + '-qr.png';
+        get('qr-url').textContent = url;
+        qrDialog.showModal();
+    } catch {
+        const message = 'Could not generate the QR code. Please try again.';
+        status.textContent = status.textContent ? status.textContent + '. ' + message : message;
+    }
 }
 
 async function api<T>(path = '', init: RequestInit = {}): Promise<T> {
@@ -107,6 +131,7 @@ function setEditing(link?: Link) {
     editing = link?.id ?? null;
     form.reset();
     get('custom-id').hidden = Boolean(link);
+    get('qr-option').hidden = Boolean(link);
     cancel.hidden = !link;
     get('form-title').textContent = link ? 'Edit ' + link.id : 'Create a short link';
     submit.textContent = link ? 'Save changes' : 'Create link';
@@ -137,6 +162,7 @@ form.addEventListener('submit', event => {
     event.preventDefault();
     void run(async () => {
         const target = editing;
+        const createQRCode = !target && generateQR.checked;
         const link = await api<Link>(target ? '/' + target : '', {
             method: target ? 'PATCH' : 'POST',
             body: JSON.stringify({
@@ -158,6 +184,7 @@ form.addEventListener('submit', event => {
         renderLinks();
         status.textContent = (target ? 'Saved ' : 'Created ') + shortURL(link.id);
         get('list-title').focus();
+        if (createQRCode) await showQRCode(link);
     });
 });
 
@@ -177,6 +204,9 @@ list.addEventListener('click', event => {
     if (!button || !link) return;
 
     switch (button.dataset.action) {
+        case 'qr':
+            void run(() => showQRCode(link));
+            break;
         case 'copy':
             void run(async () => {
                 await navigator.clipboard.writeText(shortURL(link.id));

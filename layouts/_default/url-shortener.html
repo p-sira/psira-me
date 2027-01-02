@@ -39,6 +39,12 @@
                     </label>
                     <p id="shortener-expiration-help" class="mt-1 text-sm text-secondary">Links expire after 30 days by default. Permanent links have no scheduled expiry, but their continued availability is not guaranteed.</p>
                 </div>
+                <div id="shortener-qr-option">
+                    <label class="flex w-fit cursor-pointer items-center gap-2 font-semibold">
+                        <input id="shortener-generate-qr" type="checkbox">
+                        Generate a QR code for this link
+                    </label>
+                </div>
                 <div class="flex flex-wrap gap-2">
                     <button type="submit" class="min-h-11 cursor-pointer rounded-md border border-primary bg-surface px-4 py-2 font-semibold">Create link</button>
                     <button type="button" id="shortener-cancel" hidden class="min-h-11 cursor-pointer rounded-md border border-primary px-4 py-2">Cancel edit</button>
@@ -53,11 +59,24 @@
             <ul id="shortener-list" class="mt-3 space-y-3"></ul>
             <button type="button" id="shortener-more" hidden class="mt-4 min-h-11 cursor-pointer rounded-md border border-primary px-4 py-2">Load more</button>
         </section>
+        <dialog id="shortener-qr-dialog" aria-labelledby="shortener-qr-title"
+            class="m-auto max-w-[calc(100%-2rem)] rounded-xl border border-primary bg-secondary p-6 text-primary backdrop:bg-black/50">
+            <h2 id="shortener-qr-title" class="text-xl font-semibold">QR code</h2>
+            <p id="shortener-qr-url" class="mt-1 break-all text-sm text-secondary"></p>
+            <canvas id="shortener-qr-canvas" class="mt-4 block h-auto w-full max-w-64 [image-rendering:pixelated]" role="img" aria-label="QR code for the short link"></canvas>
+            <form method="dialog" class="mt-4 flex flex-wrap gap-2">
+                <a id="shortener-qr-download" download class="inline-flex min-h-11 items-center rounded-md border border-primary bg-surface px-3 py-2">Download PNG</a>
+                <button type="submit" autofocus class="min-h-11 cursor-pointer rounded-md border border-primary px-3 py-2">Close</button>
+            </form>
+        </dialog>
     </div>
     <template id="shortener-link-template">
         <li class="rounded-xl border border-primary bg-secondary p-4">
             <p data-name class="break-words font-semibold"></p>
-            <a data-short class="break-all underline" rel="noreferrer"></a>
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <a data-short class="min-w-0 break-all underline" rel="noreferrer"></a>
+                <button type="button" data-action="qr" class="min-h-11 cursor-pointer rounded-md border border-primary px-3 py-2">Generate QR code</button>
+            </div>
             <p data-destination class="mt-1 break-all text-sm text-secondary"></p>
             <p data-expiration class="mt-1 text-sm text-secondary"></p>
             <div class="mt-3 flex flex-wrap gap-2">
