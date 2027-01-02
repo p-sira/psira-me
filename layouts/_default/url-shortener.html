@@ -87,5 +87,7 @@
         </li>
     </template>
 </section>
-<script type="module" src="{{ "js/build/url-shortener.js" | relURL }}"></script>
+{{ with resources.Get "js/build/url-shortener.js" | fingerprint }}
+<script type="module" src="{{ .RelPermalink }}"></script>
+{{ end }}
 {{ end }}

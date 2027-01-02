@@ -24,6 +24,8 @@ module:
   mounts:
   - source: assets
     target: assets
+  - source: static/js/build/url-shortener.js
+    target: assets/js/build/url-shortener.js
   - disableWatch: true
     source: hugo_stats.json
     target: assets/notwatching/hugo_stats.json
