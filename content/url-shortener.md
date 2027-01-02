@@ -1,6 +1,6 @@
 ---
 title: URL Shortener
-description: Create and manage psira.me links with your Mahidol Google account.
+description: Shorten links with your Mahidol account.
 layout: url-shortener
 url: /go.html
 tool_url: /go

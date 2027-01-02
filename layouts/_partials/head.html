@@ -13,7 +13,7 @@
 {{ end }}
 
 <!-- Social Preview -->
-<meta property="og:url" content="https://psira.me/">
+<meta property="og:url" content="{{ .Params.tool_url | default site.BaseURL | absURL }}">
 <meta property="og:sitename" content="{{ .Site.Params.sitename }}">
 <meta property="og:title" content="{{ .Title }} - {{ .Site.Title }}">
 <meta property="og:description"
@@ -22,6 +22,7 @@
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="{{ .Site.Params.sitename }}">
+{{ with .Description }}<meta name="twitter:description" content="{{ . }}">{{ end }}
 <meta property="og:image" content="/images/white-coat-social-preview.jpg">
 
 <!-- Light/Dark Mode -->
