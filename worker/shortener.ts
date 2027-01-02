@@ -3,6 +3,7 @@ import { createClerkClient } from '@clerk/backend';
 const origin = 'https://psira.me';
 const apiPath = '/api/short-links';
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const idAlphabet = '0123456789abcdefghijklmnopqrstuvwxyz';
 const allowedDomains = new Set(['student.mahidol.edu', 'student.mahidol.ac.th', 'mahidol.ac.th']);
 const lifetime = 30 * 24 * 60 * 60 * 1000;
 const pageSize = 50;
@@ -34,6 +35,21 @@ function json(data: unknown, status = 200) {
 
 function validId(id: string) {
     return id.length <= 64 && slugPattern.test(id);
+}
+
+function randomId(length: number) {
+    const bytes = new Uint8Array(length);
+    // Discard the incomplete final group so every character is equally likely.
+    const limit = 256 - 256 % idAlphabet.length;
+    let id = '';
+    while (id.length < length) {
+        for (const byte of crypto.getRandomValues(bytes)) {
+            if (byte >= limit) continue;
+            id += idAlphabet[byte % idAlphabet.length];
+            if (id.length === length) break;
+        }
+    }
+    return id;
 }
 
 function methodNotAllowed(allow: string) {
@@ -131,8 +147,8 @@ async function createLink(request: Request, db: D1Database, owner: string) {
         INSERT INTO short_links (id, owner_id, destination, name, expires_at)
         VALUES (?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING RETURNING ${linkColumns}
     `);
-    for (let attempt = 0; attempt < 5; attempt++) {
-        const slug = id || crypto.randomUUID().replaceAll('-', '').slice(0, 12);
+    for (let attempt = 0; attempt < 10; attempt++) {
+        const slug = id || randomId(5 + Math.floor(attempt / 2));
         const link = await insert.bind(slug, owner, destination, name, expiresAt).first<Link>();
         if (link) return json(link, 201);
         if (id) throw new RequestError(409, 'That custom ID is already reserved. Choose another.');
