@@ -1,88 +1,120 @@
 {{ define "content" }}
-<section class="mx-auto max-w-3xl px-4 py-8 scheme-light sm:px-6 sm:py-12 dark:scheme-dark">
-    {{ partial "tool-heading.html" . }}
-    <div class="mt-5 flex gap-2">
-        <button type="button" id="shortener-sign-in" hidden class="min-h-11 cursor-pointer rounded-md border border-primary bg-surface px-4 py-2 font-semibold">Sign in with Google</button>
-        <button type="button" id="shortener-sign-out" hidden class="min-h-11 cursor-pointer rounded-md border border-primary bg-surface px-4 py-2 font-semibold">Sign out</button>
+{{ $button := "min-h-11 cursor-pointer rounded-lg border border-[var(--border)]/30 px-3 py-2 text-sm font-semibold hover:bg-surface disabled:cursor-wait disabled:opacity-60" }}
+{{ $iconButton := "size-11 cursor-pointer rounded-lg border border-[var(--border)]/30 hover:bg-surface [&>svg]:mx-auto" }}
+{{ $primary := "min-h-11 cursor-pointer rounded-lg bg-violet-700 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-800 disabled:cursor-wait disabled:opacity-60 dark:bg-violet-300 dark:text-violet-950 dark:hover:bg-violet-200" }}
+{{ $input := "mt-2 block min-h-11 w-full rounded-lg border border-[var(--border)]/55 bg-primary px-3 py-2 placeholder:text-tertiary focus-visible:outline-2 focus-visible:outline-violet-500" }}
+{{ $status := "wrap-anywhere text-sm text-secondary not-empty:mt-3 not-empty:rounded-lg not-empty:bg-primary not-empty:px-3 not-empty:py-2 data-[error]:text-[var(--ctp-latte-red)] dark:data-[error]:text-[var(--ctp-mocha-red)]" }}
+<section class="mx-auto min-h-[65vh] max-w-6xl px-4 py-8 scheme-light sm:px-6 sm:py-12 dark:scheme-dark">
+    <div class="mb-4 flex min-h-11 items-center gap-3">
+        {{ with site.GetPage "/tools" }}
+            <a href="{{ .RelPermalink }}" class="text-sm font-semibold text-secondary hover:underline">← All tools</a>
+        {{ end }}
+        <button type="button" id="shortener-sign-out" hidden class="{{ $button }} ms-auto">Sign out</button>
     </div>
-    <p id="shortener-auth-status" role="status" class="mt-2 text-sm text-secondary empty:hidden">Loading sign-in…</p>
-    <noscript><p class="mt-3 text-secondary">Enable JavaScript to sign in and manage short links.</p></noscript>
+    <div class="relative isolate overflow-hidden rounded-3xl bg-linear-to-br from-[#29194d] to-[#50318a] p-6 text-white sm:px-10 sm:py-8 dark:from-[#261943] dark:to-[#402763]">
+        <div class="pointer-events-none absolute -end-12 -bottom-24 -z-10 hidden size-80 place-items-center rounded-full border border-white/20 bg-white/5 sm:grid" aria-hidden="true">
+            <svg class="mb-12 me-10 size-32 text-violet-200/50" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round">
+                <path d="M10 13a4 4 0 0 0 6 0l3-3a4.24 4.24 0 0 0-6-6l-1.7 1.7M14 11a4 4 0 0 0-6 0l-3 3a4.24 4.24 0 0 0 6 6l1.7-1.7"/>
+            </svg>
+        </div>
+        <h1 class="text-3xl font-bold tracking-tight sm:text-5xl">{{ .Title }}</h1>
+        <p class="mt-3 max-w-[34ch] text-violet-100">Create short links and share them with a QR code.</p>
+    </div>
 
-    <div id="shortener-manager" hidden>
-        <form id="shortener-form" class="mt-5 rounded-xl border border-primary bg-secondary p-4 sm:p-6">
-            <fieldset class="min-w-0 space-y-4">
-                <legend id="shortener-form-title" class="mb-4 text-xl font-semibold">Create a short link</legend>
-                <div>
-                    <label for="shortener-destination" class="block font-semibold">Destination URL</label>
-                    <input id="shortener-destination" type="url" required maxlength="2048" placeholder="https://example.com"
-                        class="mt-1 block w-full rounded-md border border-primary bg-primary px-3 py-2">
-                </div>
-                <div>
-                    <label for="shortener-name" class="block font-semibold">Link name (optional)</label>
-                    <input id="shortener-name" type="text" maxlength="100"
-                        class="mt-1 block w-full rounded-md border border-primary bg-primary px-3 py-2">
-                </div>
-                <div id="shortener-custom-id">
-                    <label for="shortener-id" class="block font-semibold">Custom ID (optional)</label>
-                    <div class="mt-1 flex items-center rounded-md border border-primary bg-primary focus-within:outline-2 focus-within:outline-offset-2">
-                        <span id="shortener-id-prefix" class="shrink-0 border-r border-primary px-3 py-2 text-sm text-secondary">https://psira.me/go/</span>
-                        <input id="shortener-id" type="text" maxlength="64" pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
-                            autocapitalize="none" spellcheck="false" aria-describedby="shortener-id-prefix shortener-id-help" placeholder="my-link"
-                            class="min-w-0 flex-1 bg-transparent px-3 py-2 focus:outline-none">
+    <div id="shortener-auth" class="mt-5 rounded-2xl border border-[var(--border)]/25 bg-secondary p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <div class="min-w-0 flex-1 basis-64">
+                <h2 class="text-lg font-semibold">Mahidol account</h2>
+                <p id="shortener-auth-status" role="status" class="wrap-anywhere text-sm text-secondary not-empty:mt-1"></p>
+                <noscript><p class="mt-1 text-sm text-secondary">Enable JavaScript to sign in and manage short links.</p></noscript>
+            </div>
+            <button type="button" id="shortener-sign-in" hidden class="{{ $primary }}">Sign in with Google</button>
+        </div>
+    </div>
+
+    <div id="shortener-manager" hidden class="mt-5">
+        <div class="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
+            <form id="shortener-form" class="rounded-2xl border border-[var(--border)]/25 bg-secondary p-5 sm:p-6">
+                <fieldset class="min-w-0 space-y-4">
+                    <legend id="shortener-form-title" class="mb-4 w-full wrap-anywhere text-xl font-semibold">Create a short link</legend>
+                    <div>
+                        <label for="shortener-destination" class="text-sm font-semibold">Destination URL</label>
+                        <input id="shortener-destination" type="url" required maxlength="2048" placeholder="https://example.com"
+                            autocapitalize="none" spellcheck="false" class="{{ $input }} scroll-mt-24">
                     </div>
-                    <p id="shortener-id-help" class="mt-1 text-sm text-secondary">Use lowercase letters, digits, and single hyphens between words.</p>
-                </div>
-                <div>
-                    <label class="flex w-fit cursor-pointer items-center gap-2 font-semibold">
-                        <input id="shortener-permanent" type="checkbox" aria-describedby="shortener-expiration-help">
-                        Make this link permanent
-                    </label>
-                    <p id="shortener-expiration-help" class="mt-1 text-sm text-secondary">Links expire after 30 days by default. Permanent links have no scheduled expiry, but their continued availability is not guaranteed.</p>
-                </div>
-                <div id="shortener-qr-option">
-                    <label class="flex w-fit cursor-pointer items-center gap-2 font-semibold">
-                        <input id="shortener-generate-qr" type="checkbox">
-                        Generate a QR code for this link
-                    </label>
-                </div>
-                <div class="flex flex-wrap gap-2">
-                    <button type="submit" class="min-h-11 cursor-pointer rounded-md border border-primary bg-surface px-4 py-2 font-semibold">Create link</button>
-                    <button type="button" id="shortener-cancel" hidden class="min-h-11 cursor-pointer rounded-md border border-primary px-4 py-2">Cancel edit</button>
-                </div>
-            </fieldset>
-        </form>
-
-        <section class="mt-8" aria-labelledby="shortener-list-title">
-            <h2 id="shortener-list-title" tabindex="-1" class="text-xl font-semibold">Your links</h2>
-            <p id="shortener-action-status" role="status" class="mt-2 break-all text-sm text-secondary empty:hidden"></p>
-            <p id="shortener-empty" hidden class="mt-2 text-secondary">You haven’t created any links yet.</p>
-            <ul id="shortener-list" class="mt-3 space-y-3"></ul>
-            <button type="button" id="shortener-more" hidden class="mt-4 min-h-11 cursor-pointer rounded-md border border-primary px-4 py-2">Load more</button>
-        </section>
-        <dialog id="shortener-qr-dialog" aria-labelledby="shortener-qr-title"
-            class="m-auto max-w-[calc(100%-2rem)] rounded-xl border border-primary bg-secondary p-6 text-primary backdrop:bg-black/50">
-            <h2 id="shortener-qr-title" class="text-xl font-semibold">QR code</h2>
-            <p id="shortener-qr-url" class="mt-1 break-all text-sm text-secondary"></p>
-            <canvas id="shortener-qr-canvas" class="mt-4 block h-auto w-full max-w-64 [image-rendering:pixelated]" role="img" aria-label="QR code for the short link"></canvas>
-            <form method="dialog" class="mt-4 flex flex-wrap gap-2">
-                <a id="shortener-qr-download" download class="inline-flex min-h-11 items-center rounded-md border border-primary bg-surface px-3 py-2">Download PNG</a>
-                <button type="submit" autofocus class="min-h-11 cursor-pointer rounded-md border border-primary px-3 py-2">Close</button>
+                    <div>
+                        <label for="shortener-name" class="text-sm font-semibold">Link name <span class="font-normal text-secondary">(optional)</span></label>
+                        <input id="shortener-name" type="text" maxlength="100" placeholder="e.g. Event registration" class="{{ $input }}">
+                    </div>
+                    <div id="shortener-custom-id">
+                        <label for="shortener-id" class="text-sm font-semibold">Custom ID <span class="font-normal text-secondary">(optional)</span></label>
+                        <div class="mt-2 flex min-h-11 rounded-lg border border-[var(--border)]/55 bg-primary focus-within:outline-2 focus-within:outline-violet-500">
+                            <span id="shortener-id-prefix" class="flex shrink-0 items-center rounded-s-lg bg-secondary px-2 font-mono text-xs text-secondary sm:px-3 sm:text-sm">https://psira.me/go/</span>
+                            <input id="shortener-id" type="text" maxlength="64" pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
+                                autocapitalize="none" spellcheck="false" aria-describedby="shortener-id-prefix shortener-id-help" placeholder="my-link"
+                                class="min-w-0 flex-1 rounded-e-lg border-s border-[var(--border)]/55 px-3 py-2 font-mono text-sm placeholder:text-tertiary focus:outline-none">
+                        </div>
+                        <p id="shortener-id-help" class="mt-2 text-xs text-secondary">Use lowercase letters, numbers, and single hyphens between words. Leave blank for an automatic ID.</p>
+                    </div>
+                    <div class="space-y-1 border-t border-[var(--border)]/25 pt-3">
+                        <label class="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-semibold">
+                            <input id="shortener-permanent" type="checkbox" aria-describedby="shortener-expiration-help" class="size-4 shrink-0 accent-violet-700 dark:accent-violet-300">
+                            Make this link permanent
+                        </label>
+                        <p id="shortener-expiration-help" class="ps-7 text-xs text-secondary">Links expire after 30 days by default. Permanent links have no scheduled expiry, but availability can change.</p>
+                        <div id="shortener-qr-option">
+                            <label class="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-semibold">
+                                <input id="shortener-generate-qr" type="checkbox" class="size-4 shrink-0 accent-violet-700 dark:accent-violet-300">
+                                Generate a QR code
+                            </label>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="submit" class="{{ $primary }}">Create link</button>
+                        <button type="button" id="shortener-cancel" hidden class="{{ $button }}">Cancel edit</button>
+                    </div>
+                </fieldset>
+                <p id="shortener-form-status" role="status" class="{{ $status }}"></p>
             </form>
+
+            <section class="min-w-0 rounded-2xl border border-[var(--border)]/25 bg-secondary p-5 sm:p-6" aria-labelledby="shortener-list-title">
+                <h2 id="shortener-list-title" tabindex="-1" class="scroll-mt-24 text-xl font-semibold">Your links</h2>
+                <p id="shortener-action-status" role="status" class="{{ $status }}"></p>
+                <div id="shortener-empty" hidden class="mt-4 rounded-xl border border-dashed border-[var(--border)]/55 px-4 py-9 text-center">
+                    <p class="font-semibold">No links yet</p>
+                    <p class="mt-1 text-sm text-secondary">Create a short link and it’ll appear here.</p>
+                </div>
+                <ul id="shortener-list" class="not-empty:mt-4 space-y-3"></ul>
+                <button type="button" id="shortener-more" hidden class="mt-4 {{ $button }}">Load more</button>
+            </section>
+        </div>
+        <dialog id="shortener-qr-dialog" aria-labelledby="shortener-qr-title"
+            class="m-auto max-h-[calc(100%-2rem)] w-sm max-w-[calc(100%-2rem)] overflow-y-auto rounded-2xl border border-[var(--border)]/30 bg-secondary p-5 text-primary shadow-xl backdrop:bg-black/60 sm:p-6">
+            <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                    <h2 id="shortener-qr-title" class="text-xl font-semibold">QR code</h2>
+                    <p id="shortener-qr-url" class="mt-1 wrap-anywhere font-mono text-sm text-secondary"></p>
+                </div>
+                <form method="dialog">
+                    <button type="submit" aria-label="Close" title="Close" autofocus class="{{ $iconButton }}">{{ partial "tool-icon.html" "remove" }}</button>
+                </form>
+            </div>
+            <canvas id="shortener-qr-canvas" class="mx-auto mt-4 block h-auto w-full max-w-64 rounded-lg [image-rendering:pixelated]" role="img" aria-label="QR code for the short link"></canvas>
+            <a id="shortener-qr-download" download class="{{ $primary }} mt-5 inline-flex items-center gap-2">{{ partial "tool-icon.html" "download" }} Download PNG</a>
         </dialog>
     </div>
+
     <template id="shortener-link-template">
-        <li class="rounded-xl border border-primary bg-secondary p-4">
-            <p data-name class="break-words font-semibold"></p>
-            <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <a data-short class="min-w-0 break-all underline" rel="noreferrer"></a>
-                <button type="button" data-action="qr" class="min-h-11 cursor-pointer rounded-md border border-primary px-3 py-2">Generate QR code</button>
-            </div>
-            <p data-destination class="mt-1 break-all text-sm text-secondary"></p>
-            <p data-expiration class="mt-1 text-sm text-secondary"></p>
-            <div class="mt-3 flex flex-wrap gap-2">
-                <button type="button" data-action="copy" class="min-h-11 cursor-pointer rounded-md border border-primary px-3 py-2">Copy</button>
-                <button type="button" data-action="edit" class="min-h-11 cursor-pointer rounded-md border border-primary px-3 py-2">Edit</button>
-                <button type="button" data-action="delete" class="min-h-11 cursor-pointer rounded-md border border-primary px-3 py-2">Delete</button>
+        <li class="rounded-xl border border-[var(--border)]/25 bg-primary p-4">
+            <p data-name class="wrap-anywhere font-semibold"></p>
+            <a data-short class="mt-0.5 block wrap-anywhere font-mono text-sm text-secondary [&:any-link]:text-violet-800 [&:any-link]:underline dark:[&:any-link]:text-violet-300" rel="noreferrer"></a>
+            <p class="mt-2 wrap-anywhere text-sm text-secondary"><span class="sr-only">Destination: </span><span data-destination></span></p>
+            <p data-expiration class="mt-2 text-xs text-secondary data-[expired]:text-[var(--ctp-latte-red)] dark:data-[expired]:text-[var(--ctp-mocha-red)]"></p>
+            <div class="mt-3 flex flex-wrap gap-2 border-t border-[var(--border)]/25 pt-3">
+                <button type="button" data-action="copy" title="Copy link" class="{{ $iconButton }} bg-secondary">{{ partial "tool-icon.html" "copy" }}</button>
+                <button type="button" data-action="qr" title="Generate QR code" class="{{ $iconButton }}">{{ partial "tool-icon.html" "qr" }}</button>
+                <button type="button" data-action="edit" title="Edit link" class="{{ $iconButton }}">{{ partial "tool-icon.html" "edit" }}</button>
+                <button type="button" data-action="delete" title="Delete link" class="{{ $iconButton }} text-[var(--ctp-latte-red)] dark:text-[var(--ctp-mocha-red)]">{{ partial "tool-icon.html" "delete" }}</button>
             </div>
         </li>
     </template>

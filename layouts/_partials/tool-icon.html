@@ -4,5 +4,9 @@
     {{ else if eq . "rotate" }}<path d="M21 3v6h-6m5.6 0a9 9 0 1 0 .4 5"/>
     {{ else if eq . "remove" }}<path d="m6 6 12 12M18 6 6 18"/>
     {{ else if eq . "download" }}<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>
+    {{ else if eq . "copy" }}<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>
+    {{ else if eq . "qr" }}<path d="M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM15 15h2v2h4v4m-6 0h2m4-8v1"/>
+    {{ else if eq . "edit" }}<path d="m14 6 4 4M4 20l4-1L20 7a1.4 1.4 0 0 0 0-2l-1-1a1.4 1.4 0 0 0-2 0L5 16l-1 4Z"/>
+    {{ else if eq . "delete" }}<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13m-8 4v5m4-5v5"/>
     {{ end }}
 </svg>

@@ -16,6 +16,7 @@ const apiPath = '/api/short-links';
 const get = <T extends HTMLElement>(id: string) => document.getElementById('shortener-' + id) as T;
 const signIn = get<HTMLButtonElement>('sign-in');
 const signOut = get<HTMLButtonElement>('sign-out');
+const auth = get('auth');
 const authStatus = get('auth-status');
 const manager = get('manager');
 const form = get<HTMLFormElement>('form');
@@ -30,6 +31,7 @@ const qrDialog = get<HTMLDialogElement>('qr-dialog');
 const qrCanvas = get<HTMLCanvasElement>('qr-canvas');
 const qrDownload = get<HTMLAnchorElement>('qr-download');
 const cancel = get<HTMLButtonElement>('cancel');
+const formStatus = get('form-status');
 const status = get('action-status');
 const list = get<HTMLUListElement>('list');
 const more = get<HTMLButtonElement>('more');
@@ -51,8 +53,14 @@ function expired(link: Link) {
     return link.expiresAt !== null && link.expiresAt <= Date.now();
 }
 
+function showAuthStatus(message: string) {
+    auth.hidden = !message;
+    authStatus.textContent = message;
+}
+
 async function showQRCode(link: Link) {
     if (expired(link)) {
+        status.setAttribute('data-error', '');
         status.textContent = 'This short link has expired.';
         return;
     }
@@ -68,6 +76,7 @@ async function showQRCode(link: Link) {
     } catch {
         const message = 'Could not generate the QR code. Please try again.';
         status.textContent = status.textContent ? status.textContent + '. ' + message : message;
+        status.setAttribute('data-error', '');
     }
 }
 
@@ -86,7 +95,7 @@ async function api<T>(path = '', init: RequestInit = {}): Promise<T> {
         list.replaceChildren();
         form.reset();
         links.clear();
-        authStatus.textContent = data?.error || 'Sign in with your Mahidol Google account.';
+        showAuthStatus(data?.error || 'Sign in with your Mahidol Google account.');
     }
     if (!response.ok || !data) throw new Error(data?.error || 'The shortener is temporarily unavailable.');
     return data;
@@ -104,13 +113,14 @@ function renderLinks() {
         short.textContent = shortURL(link.id);
         const isExpired = expired(link);
         if (!isExpired) short.href = shortURL(link.id);
-        short.classList.toggle('underline', !isExpired);
         item.querySelector<HTMLElement>('[data-destination]')!.textContent = link.destination;
-        item.querySelector<HTMLElement>('[data-expiration]')!.textContent = link.expiresAt === null
+        const expiration = item.querySelector<HTMLElement>('[data-expiration]')!;
+        expiration.toggleAttribute('data-expired', isExpired);
+        expiration.textContent = link.expiresAt === null
             ? 'Permanent'
             : (isExpired ? 'Expired ' : 'Expires ') + dateFormat.format(link.expiresAt);
         for (const button of item.querySelectorAll<HTMLButtonElement>('button')) {
-            button.setAttribute('aria-label', button.textContent + ' ' + (link.name || link.id));
+            button.setAttribute('aria-label', button.title + ' for ' + (link.name || link.id));
             button.hidden = isExpired && button.dataset.action !== 'delete';
         }
         items.append(item);
@@ -130,6 +140,7 @@ async function loadLinks(cursor: number | null) {
 function setEditing(link?: Link) {
     editing = link?.id ?? null;
     form.reset();
+    formStatus.textContent = '';
     get('custom-id').hidden = Boolean(link);
     get('qr-option').hidden = Boolean(link);
     cancel.hidden = !link;
@@ -143,15 +154,17 @@ function setEditing(link?: Link) {
     }
 }
 
-async function run(action: () => Promise<void>) {
+async function run(action: () => Promise<void>, feedback = status) {
     if (busy) return;
     busy = true;
     fields.disabled = more.disabled = signOut.disabled = true;
-    status.textContent = '';
+    feedback.textContent = '';
+    feedback.removeAttribute('data-error');
     try {
         await action();
     } catch (error) {
-        status.textContent = error instanceof Error ? error.message : 'Please try again.';
+        feedback.setAttribute('data-error', '');
+        feedback.textContent = error instanceof Error ? error.message : 'Please try again.';
     } finally {
         busy = false;
         fields.disabled = more.disabled = signOut.disabled = false;
@@ -182,10 +195,11 @@ form.addEventListener('submit', event => {
         }
         setEditing();
         renderLinks();
+        status.removeAttribute('data-error');
         status.textContent = (target ? 'Saved ' : 'Created ') + shortURL(link.id);
         get('list-title').focus();
         if (createQRCode) await showQRCode(link);
-    });
+    }, formStatus);
 });
 
 cancel.addEventListener('click', () => {
@@ -198,7 +212,7 @@ more.addEventListener('click', () => {
 });
 
 list.addEventListener('click', event => {
-    if (!(event.target instanceof HTMLElement) || busy) return;
+    if (!(event.target instanceof Element) || busy) return;
     const button = event.target.closest<HTMLButtonElement>('button[data-action]');
     const link = links.get(button?.closest('li')?.dataset.id ?? '');
     if (!button || !link) return;
@@ -230,6 +244,7 @@ list.addEventListener('click', event => {
 });
 
 async function initialize() {
+    showAuthStatus('Checking sign-in…');
     try {
         const response = await fetch(apiPath + '/config', { credentials: 'omit', cache: 'no-store' });
         if (!response.ok) throw new Error();
@@ -261,8 +276,8 @@ async function initialize() {
         });
         if (!clerk.session) {
             signIn.hidden = false;
-            authStatus.textContent = (returningFromGoogle ? 'Sign-in did not complete. ' : '') +
-                'Sign in with your @student.mahidol.edu, @student.mahidol.ac.th, or @mahidol.ac.th Google account.';
+            showAuthStatus((returningFromGoogle ? 'Sign-in did not complete. ' : '') +
+                'Use your @student.mahidol.edu, @student.mahidol.ac.th, or @mahidol.ac.th Google account.');
             signIn.onclick = async () => {
                 signIn.disabled = true;
                 try {
@@ -273,7 +288,7 @@ async function initialize() {
                         redirectUrlComplete: returnUrl,
                     });
                 } catch {
-                    authStatus.textContent = 'Could not open Google sign-in. Please try again.';
+                    showAuthStatus('Could not open Google sign-in. Please try again.');
                     signIn.disabled = false;
                 }
             };
@@ -286,16 +301,16 @@ async function initialize() {
             try {
                 await clerk.signOut({ redirectUrl: returnUrl });
             } catch {
-                authStatus.textContent = 'Could not sign out. Please try again.';
+                showAuthStatus('Could not sign out. Please try again.');
                 signOut.disabled = false;
             }
         };
-        authStatus.textContent = 'Checking access…';
+        showAuthStatus('Checking access…');
         await loadLinks(null);
-        authStatus.textContent = '';
+        showAuthStatus('');
         manager.hidden = false;
     } catch (error) {
-        authStatus.textContent = (error instanceof Error && error.message) || 'The shortener is temporarily unavailable.';
+        showAuthStatus((error instanceof Error && error.message) || 'The shortener is temporarily unavailable.');
     }
 }
 
